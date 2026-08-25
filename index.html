@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blue Owl Capital — Public Source Walkthrough</title>
+<style>
+  :root {
+    --bg: #0c0e14;
+    --surface: #151821;
+    --surface2: #1c2030;
+    --border: #282d40;
+    --text: #e2e4ea;
+    --text-muted: #7b7f96;
+    --green: #34d399;
+    --green-dim: rgba(52,211,153,0.10);
+    --green-glow: rgba(52,211,153,0.25);
+    --amber: #fbbf24;
+    --amber-dim: rgba(251,191,36,0.10);
+    --amber-glow: rgba(251,191,36,0.20);
+    --red: #f87171;
+    --red-dim: rgba(248,113,113,0.10);
+    --red-glow: rgba(248,113,113,0.20);
+    --blue: #6c8cff;
+    --blue-dim: rgba(108,140,255,0.10);
+    --cyan: #22d3ee;
+    --purple: #a78bfa;
+    --purple-dim: rgba(167,139,250,0.10);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  .header {
+    text-align: center;
+    padding: 40px 24px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .header h1 {
+    font-size: 1.8rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 4px;
+  }
+
+  .header h1 span { color: var(--green); }
+
+  .header .subtitle {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  .entity-bar {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    padding: 20px 24px;
+    flex-wrap: wrap;
+  }
+
+  .entity-chip {
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  .entity-chip .ec-label { color: var(--text-muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.6px; display: block; }
+  .entity-chip .ec-value { color: var(--text); font-weight: 600; }
+  .entity-chip .ec-sub { color: var(--text-muted); font-size: 0.72rem; }
+
+  .narrative {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  .narrative-intro {
+    max-width: 860px;
+    margin: 0 auto 32px;
+    padding: 20px 24px;
+    background: var(--blue-dim);
+    border: 1px solid rgba(108,140,255,0.2);
+    border-radius: 10px;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    line-height: 1.7;
+  }
+
+  .narrative-intro strong { color: var(--blue); }
+
+  /* Source layer card */
+  .source-layer {
+    max-width: 1000px;
+    margin: 0 auto 24px;
+    padding: 0 24px;
+  }
+
+  .layer-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .layer-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 24px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+
+  .layer-header:hover { background: var(--surface2); }
+
+  .layer-num {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+  }
+
+  .layer-num.green { background: var(--green-dim); color: var(--green); border: 1px solid rgba(52,211,153,0.3); }
+  .layer-num.amber { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(251,191,36,0.3); }
+
+  .layer-title-group { flex: 1; }
+  .layer-title { font-weight: 700; font-size: 0.95rem; }
+  .layer-subtitle { color: var(--text-muted); font-size: 0.78rem; margin-top: 2px; }
+
+  .layer-badge {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    flex-shrink: 0;
+  }
+
+  .layer-badge.foundation { background: var(--green-dim); color: var(--green); border: 1px solid rgba(52,211,153,0.25); }
+  .layer-badge.enrichment { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(251,191,36,0.2); }
+  .layer-badge.validation { background: var(--purple-dim); color: var(--purple); border: 1px solid rgba(167,139,250,0.2); }
+  .layer-badge.calibration { background: var(--blue-dim); color: var(--blue); border: 1px solid rgba(108,140,255,0.2); }
+
+  .layer-toggle {
+    color: var(--text-muted);
+    font-size: 1.1rem;
+    transition: transform 0.2s;
+    flex-shrink: 0;
+  }
+
+  .layer-card.open .layer-toggle { transform: rotate(180deg); }
+
+  .layer-body {
+    display: none;
+    padding: 0;
+  }
+
+  .layer-card.open .layer-body { display: block; }
+
+  /* What you get */
+  .data-section {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .data-section:last-child { border-bottom: none; }
+
+  .ds-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-muted);
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+
+  .ds-label.green { color: var(--green); }
+  .ds-label.amber { color: var(--amber); }
+  .ds-label.blue { color: var(--blue); }
+  .ds-label.purple { color: var(--purple); }
+
+  /* Example table */
+  .example-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .example-table thead th {
+    background: var(--surface2);
+    color: var(--text-muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.65rem;
+    letter-spacing: 0.6px;
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  .example-table tbody td {
+    padding: 7px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    vertical-align: top;
+    color: var(--text-muted);
+  }
+
+  .example-table tbody tr:last-child td { border-bottom: none; }
+  .example-table tbody tr:hover { background: rgba(52,211,153,0.03); }
+  .example-table .col-name { color: var(--text); font-weight: 500; }
+  .example-table .col-highlight { color: var(--green); font-weight: 500; }
+  .example-table .col-amber { color: var(--amber); font-weight: 500; }
+
+  /* Explainability callout */
+  .explainability {
+    padding: 14px 18px;
+    background: var(--surface2);
+    border-radius: 8px;
+    font-size: 0.82rem;
+    line-height: 1.65;
+    margin: 4px 0;
+  }
+
+  .explainability .ex-q { color: var(--cyan); font-weight: 600; font-size: 0.78rem; margin-bottom: 6px; }
+  .explainability p { color: var(--text-muted); margin-bottom: 8px; }
+  .explainability p:last-child { margin-bottom: 0; }
+  .explainability strong { color: var(--text); }
+
+  /* Fields grid */
+  .fields-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 6px;
+  }
+
+  .field-item {
+    padding: 6px 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.76rem;
+  }
+
+  .field-item .fi-name { color: var(--text); font-weight: 500; }
+  .field-item .fi-desc { color: var(--text-muted); font-size: 0.7rem; }
+
+  /* Cumulative progress bar */
+  .cumulative-bar {
+    max-width: 1000px;
+    margin: 0 auto 32px;
+    padding: 0 24px;
+  }
+
+  .cum-track {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 24px;
+  }
+
+  .cum-track h3 {
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: var(--text);
+  }
+
+  .cum-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  .cum-bar-row:last-child { margin-bottom: 0; }
+
+  .cum-bar-label {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    width: 200px;
+    flex-shrink: 0;
+    text-align: right;
+  }
+
+  .cum-bar-track {
+    flex: 1;
+    height: 18px;
+    background: var(--bg);
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    position: relative;
+  }
+
+  .cum-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.4s ease;
+  }
+
+  .cum-bar-fill.green { background: linear-gradient(90deg, rgba(52,211,153,0.5), var(--green)); }
+  .cum-bar-fill.amber { background: linear-gradient(90deg, rgba(251,191,36,0.4), var(--amber)); }
+
+  .cum-bar-pct {
+    font-size: 0.68rem;
+    font-weight: 600;
+    width: 50px;
+    flex-shrink: 0;
+  }
+
+  .cum-bar-pct.green { color: var(--green); }
+  .cum-bar-pct.amber { color: var(--amber); }
+
+  /* Summary grid */
+  .summary-grid {
+    max-width: 1000px;
+    margin: 0 auto 40px;
+    padding: 0 24px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+
+  .summary-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    border-top: 3px solid var(--border);
+  }
+
+  .summary-card.sc-green { border-top-color: var(--green); }
+  .summary-card.sc-amber { border-top-color: var(--amber); }
+  .summary-card.sc-blue { border-top-color: var(--blue); }
+
+  .summary-card h4 { font-size: 0.85rem; font-weight: 700; margin-bottom: 4px; }
+  .summary-card .sc-sub { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 10px; }
+
+  .summary-card ul { list-style: none; }
+  .summary-card li {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    padding: 3px 0;
+    padding-left: 12px;
+    position: relative;
+  }
+  .summary-card li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 10px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+  }
+  .summary-card.sc-green li::before { background: var(--green); }
+  .summary-card.sc-amber li::before { background: var(--amber); }
+  .summary-card.sc-blue li::before { background: var(--blue); }
+
+  .footer-note {
+    max-width: 1000px;
+    margin: 0 auto 40px;
+    padding: 0 24px;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    text-align: center;
+    line-height: 1.6;
+  }
+
+  .source-links {
+    display: flex;
+    gap: 10px;
+    padding: 10px 24px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .source-links .sl-label {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--text-muted);
+    font-weight: 600;
+    margin-right: 4px;
+  }
+
+  .source-links a {
+    font-size: 0.75rem;
+    color: var(--green);
+    text-decoration: none;
+    padding: 3px 10px;
+    border: 1px solid rgba(52,211,153,0.25);
+    border-radius: 5px;
+    background: var(--green-dim);
+    transition: background 0.15s;
+    white-space: nowrap;
+  }
+
+  .source-links a:hover {
+    background: rgba(52,211,153,0.2);
+    text-decoration: underline;
+  }
+
+  .source-links a.sl-amber {
+    color: var(--amber);
+    border-color: rgba(251,191,36,0.25);
+    background: var(--amber-dim);
+  }
+
+  .source-links a.sl-amber:hover { background: rgba(251,191,36,0.2); }
+
+  .source-links a.sl-purple {
+    color: var(--purple);
+    border-color: rgba(167,139,250,0.25);
+    background: var(--purple-dim);
+  }
+
+  .source-links a.sl-purple:hover { background: rgba(167,139,250,0.2); }
+
+  @media (max-width: 768px) {
+    .summary-grid { grid-template-columns: 1fr; }
+    .entity-bar { gap: 8px; }
+    .fields-grid { grid-template-columns: 1fr 1fr; }
+    .cum-bar-label { width: 140px; font-size: 0.65rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Public Source Walkthrough — <span>Blue Owl Capital</span></h1>
+  <p class="subtitle">How each public data source adds to the exposure picture, using OBDC as a worked example</p>
+</div>
+
+<div class="entity-bar">
+  <div class="entity-chip">
+    <span class="ec-label">Manager</span>
+    <span class="ec-value">Blue Owl Capital Inc. <span class="ec-sub">(OWL, NYSE)</span></span>
+  </div>
+  <div class="entity-chip">
+    <span class="ec-label">Primary BDC</span>
+    <span class="ec-value">Blue Owl Capital Corporation <span class="ec-sub">(OBDC, NYSE)</span></span>
+  </div>
+  <div class="entity-chip">
+    <span class="ec-label">CIK</span>
+    <span class="ec-value">0001655888</span>
+  </div>
+  <div class="entity-chip">
+    <span class="ec-label">Portfolio</span>
+    <span class="ec-value">234 companies <span class="ec-sub">$16.5B fair value</span></span>
+  </div>
+  <div class="entity-chip">
+    <span class="ec-label">As of</span>
+    <span class="ec-value">31 Dec 2025</span>
+  </div>
+</div>
+
+<div class="narrative">
+  <div class="narrative-intro">
+    <strong>What this page shows:</strong> The <a href="https://kinyungyu.github.io/private-credit-research/" target="_blank" style="color:var(--blue);text-decoration:none;font-weight:600;">private credit universe page</a> identifies 9 public sources, stacked in build order.
+    This walkthrough uses Blue Owl Capital Corporation (OBDC) to demonstrate exactly what each source contributes —
+    the specific data fields, concrete examples from actual filings, and critically, what exposure questions each source
+    answers that the previous sources cannot. Each layer is additive: the value of source N depends on sources 1 through N-1
+    already being in place.
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- LAYER 1: SEC 10-K / 10-Q Schedule of Investments -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div class="source-layer">
+  <div class="layer-card open" id="layer1">
+    <div class="layer-header" onclick="toggleLayer('layer1')">
+      <div class="layer-num green">1</div>
+      <div class="layer-title-group">
+        <div class="layer-title">SEC 10-K / 10-Q — Schedule of Investments</div>
+        <div class="layer-subtitle">The foundation layer. Every other source builds on top of these borrower names.</div>
+      </div>
+      <div class="layer-badge foundation">Foundation</div>
+      <div class="layer-toggle">&#9660;</div>
+    </div>
+    <div class="layer-body">
+
+      <div class="source-links">
+        <span class="sl-label">Source docs</span>
+        <a href="https://www.sec.gov/Archives/edgar/data/1655888/000165588826000010/obdc-20251231.htm" target="_blank">OBDC 10-K (FY2025)</a>
+        <a href="https://www.sec.gov/Archives/edgar/data/1655888/000165588826000056/obdc-20260630.htm" target="_blank">OBDC 10-Q (Q2 2026)</a>
+        <a href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001655888&type=10-K&dateb=&owner=include&count=10" target="_blank">All OBDC filings (EDGAR)</a>
+      </div>
+
+      <div class="data-section">
+        <div class="ds-label green">Data fields per holding (10 columns + footnotes)</div>
+        <div class="fields-grid">
+          <div class="field-item"><span class="fi-name">Borrower Name</span><span class="fi-desc">Legal entity + DBA + f/k/a</span></div>
+          <div class="field-item"><span class="fi-name">Investment Type</span><span class="fi-desc">1st lien / 2nd lien / unsecured / equity</span></div>
+          <div class="field-item"><span class="fi-name">Reference Rate</span><span class="fi-desc">S+ (SOFR), E+ (EURIBOR), SA+ (SONIA)</span></div>
+          <div class="field-item"><span class="fi-name">Cash Interest</span><span class="fi-desc">Spread over reference rate</span></div>
+          <div class="field-item"><span class="fi-name">PIK Interest</span><span class="fi-desc">Non-cash interest accrual</span></div>
+          <div class="field-item"><span class="fi-name">Maturity Date</span><span class="fi-desc">Contractual final maturity</span></div>
+          <div class="field-item"><span class="fi-name">Par / Units</span><span class="fi-desc">Face amount or share count</span></div>
+          <div class="field-item"><span class="fi-name">Amortized Cost</span><span class="fi-desc">Original cost adjusted for OID</span></div>
+          <div class="field-item"><span class="fi-name">Fair Value</span><span class="fi-desc">Mark-to-model (Level 3)</span></div>
+          <div class="field-item"><span class="fi-name">% of Net Assets</span><span class="fi-desc">Concentration per holding</span></div>
+        </div>
+      </div>
+
+      <div class="data-section">
+        <div class="ds-label green">Concrete examples from OBDC 10-K (FY 2025)</div>
+        <table class="example-table">
+          <thead>
+            <tr>
+              <th>Borrower</th>
+              <th>Type</th>
+              <th>Spread</th>
+              <th>Maturity</th>
+              <th>Par ($M)</th>
+              <th>Fair Value ($M)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-name">Monotype Imaging Holdings Inc.</td>
+              <td>1st lien senior secured</td>
+              <td class="col-highlight">S+5.25%</td>
+              <td>Feb 2031</td>
+              <td>151.7</td>
+              <td>151.7</td>
+            </tr>
+            <tr>
+              <td class="col-name">BCTO BSI Buyer, Inc. (dba Buildertrend)</td>
+              <td>1st lien senior secured</td>
+              <td class="col-highlight">S+6.50%</td>
+              <td>Dec 2028</td>
+              <td>70.8</td>
+              <td>70.8</td>
+            </tr>
+            <tr>
+              <td class="col-name">Peraton Corp.</td>
+              <td>2nd lien senior secured</td>
+              <td class="col-highlight">S+7.75%</td>
+              <td>Feb 2029</td>
+              <td>60.4</td>
+              <td class="col-amber">47.3</td>
+            </tr>
+            <tr>
+              <td class="col-name">Artifact Bidco, Inc. (dba Avetta)</td>
+              <td>1st lien senior secured</td>
+              <td class="col-highlight">S+4.15%</td>
+              <td>Jul 2031</td>
+              <td>12.0</td>
+              <td>12.0</td>
+            </tr>
+            <tr>
+              <td class="col-name">KPSKY Acquisition, Inc. (dba BluSky)</td>
+              <td>1st lien senior secured</td>
+              <td class="col-highlight">S+5.50%</td>
+              <td>Oct 2028</td>
+              <td>43.1</td>
+              <td class="col-amber">39.1</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="data-section">
+        <div class="ds-label blue">What this tells you about exposure</div>
+        <div class="explainability">
+          <div class="ex-q">Questions this source answers</div>
+          <p><strong>Which borrowers does OBDC hold?</strong> — 234 portfolio companies across 30 industries, each identified by legal entity name with DBA aliases and former names.</p>
+          <p><strong>What are the deal terms?</strong> — Spread, maturity, seniority, and size per tranche. Peraton at S+7.75% with fair value 22% below par signals stress; Monotype at par signals performing.</p>
+          <p><strong>Where is concentration risk?</strong> — % of net assets reveals single-name exposure. Associations Finance at 2.4% of net assets and 14.25% PIK is a visible concentration.</p>
+          <p><strong>What it cannot tell you:</strong> Who else holds these same borrowers. Whether the arranging bank was JPMorgan or Goldman. Whether 5 other BDCs have the same Peraton position. The Schedule of Investments is one fund's view — to see the full lending ecosystem, you need the other sources below.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- LAYER 2: Credit Agreement Exhibits -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div class="source-layer">
+  <div class="layer-card" id="layer2">
+    <div class="layer-header" onclick="toggleLayer('layer2')">
+      <div class="layer-num green">2</div>
+      <div class="layer-title-group">
+        <div class="layer-title">SEC — Credit Agreement Exhibits (8-K / 10-K)</div>
+        <div class="layer-subtitle">Full bank syndicate revealed through filed credit agreements. Training data for inference models.</div>
+      </div>
+      <div class="layer-badge foundation">Foundation</div>
+      <div class="layer-toggle">&#9660;</div>
+    </div>
+    <div class="layer-body">
+
+      <div class="source-links">
+        <span class="sl-label">Source docs</span>
+        <a href="https://www.sec.gov/Archives/edgar/data/1655888/000119312522234124/d345984dex101.htm" target="_blank">Original Credit Agreement — full syndicate (26 Aug 2022)</a>
+        <a href="https://www.sec.gov/Archives/edgar/data/1655888/000119312526290670/d58696d8k.htm" target="_blank">8-K — Third Amendment (25 Jun 2026)</a>
+        <a href="https://www.sec.gov/Archives/edgar/data/1655888/000162828026037240/obdc-20260518.htm" target="_blank">8-K — 6.30% Notes (18 May 2026)</a>
+        <a href="https://efts.sec.gov/LATEST/search-index?q=%22credit+agreement%22&forms=10-K,8-K&dateRange=custom&entities=0001655888" target="_blank">All credit agreement filings (EDGAR)</a>
+      </div>
+
+      <div class="data-section">
+        <div class="ds-label green">OBDC $4B revolving credit facility — full syndicate (8-K, 30 Jun 2026)</div>
+        <table class="example-table">
+          <thead>
+            <tr>
+              <th>Bank</th>
+              <th>Role</th>
+              <th>What This Reveals</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-name">Truist Bank</td>
+              <td class="col-highlight">Administrative Agent + Collateral Agent</td>
+              <td>The lead — manages the syndicate, holds collateral documents</td>
+            </tr>
+            <tr>
+              <td class="col-name">ING Capital LLC</td>
+              <td class="col-highlight">Syndication Agent + Issuing Bank</td>
+              <td>Ran the syndication process, distributes commitments</td>
+            </tr>
+            <tr>
+              <td class="col-name">JPMorgan Chase Bank, N.A.</td>
+              <td>Issuing Bank (post-OBDE merger)</td>
+              <td>Inherited from OBDE merger — traces capital structure lineage</td>
+            </tr>
+            <tr>
+              <td class="col-name">Goldman Sachs Bank USA</td>
+              <td>Lender</td>
+              <td>Relationship bank — also led OBDC II's separate facility</td>
+            </tr>
+            <tr>
+              <td class="col-name">MUFG Bank, Ltd.</td>
+              <td>Issuing Bank + Swingline Lender</td>
+              <td>Provides short-term liquidity backstop</td>
+            </tr>
+            <tr>
+              <td class="col-name">Deutsche Bank AG NY Branch</td>
+              <td>Issuing Bank (post-OBDE merger)</td>
+              <td>Inherited — also underwrote OBDC's 6.30% notes due 2031 (<a href="https://www.sec.gov/Archives/edgar/data/1655888/000162828026037240/obdc-20260518.htm" target="_blank" style="color:var(--green);">Underwriting Agreement, May 2026</a>)</td>
+            </tr>
+            <tr>
+              <td class="col-name">Sumitomo Mitsui, RBC, Wells Fargo, State Street, ICBC, CIBC, Mizuho, M&T, Stifel, US Bank, Texas Capital, Credit Agricole, Morgan Stanley</td>
+              <td>Lenders / Issuing Banks</td>
+              <td>13 additional banks in the syndicate — breadth of bank support</td>
+            </tr>
+            <tr>
+              <td class="col-name" style="color:var(--amber);">City National Bank, Valley National Bank</td>
+              <td style="color:var(--amber);">Departing Lenders</td>
+              <td>Exiting the syndicate — reduced bank appetite signal (<a href="https://www.sec.gov/Archives/edgar/data/1655888/000119312526290670/d58696dex101.htm" target="_blank" style="color:var(--amber);">Third Amendment, Jun 2026</a>)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="data-section">
+        <div class="ds-label green">Additional terms visible in the credit agreement</div>
+        <div class="fields-grid">
+          <div class="field-item"><span class="fi-name">Facility Size</span><span class="fi-desc">$4.0B (accordion to $6.0B)</span></div>
+          <div class="field-item"><span class="fi-name">Pricing</span><span class="fi-desc">SOFR + up to 175.5 bps</span></div>
+          <div class="field-item"><span class="fi-name">Maturity</span><span class="fi-desc">Jun 2031 (availability to Jun 2030)</span></div>
+          <div class="field-item"><span class="fi-name">Collateral</span><span class="fi-desc">First-priority interest in portfolio investments</span></div>
+        </div>
+      </div>
+
+      <div class="data-section">
+        <div class="ds-label blue">What this adds to the exposure picture</div>
+        <div class="explainability">
+          <div class="ex-q">Questions this source answers that Source 1 cannot</div>
+          <p><strong>Who is bankrolling Blue Owl?</strong> — 20+ named banks providing $4B in leverage. This is OBDC's funding stack — if Truist or ING pulled back, OBDC's lending capacity shrinks.</p>
+          <p><strong>Which banks have relationship depth?</strong> — Goldman led OBDC II's facility separately AND participates here. Deutsche Bank underwrites bonds AND lends. These cross-facility ties reveal the bank-BDC affinity network.</p>
+          <p><strong>Who is reducing exposure?</strong> — City National and Valley National are "departing lenders" — exiting the syndicate. This is a leading indicator of bank risk appetite that no earnings call will highlight.</p>
+          <p><strong>For the inference model:</strong> These are labelled training data. When you know Truist is OBDC's admin agent, and the same borrower appears in a UCC-1 with Truist as secured party, you can infer OBDC likely holds that borrower. This is the bridge between Source 1 and Source 4 (UCC).</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- LAYER 3: N-PORT / N-CSR -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div class="source-layer">
+  <div class="layer-card" id="layer3">
+    <div class="layer-header" onclick="toggleLayer('layer3')">
+      <div class="layer-num green">3</div>
+      <div class="layer-title-group">
+        <div class="layer-title">SEC — N-PORT / N-CSR (Registered Fund Filings)</div>
+        <div class="layer-subtitle">Different borrower names from Blue Owl's non-BDC registered funds.</div>
+      </div>
+      <div class="layer-badge foundation">Foundation</div>
+      <div class="layer-toggle">&#9660;</div>
+    </div>
+    <div class="layer-body">
+
+      <div class="source-links">
+        <span class="sl-label">Source docs</span>
+        <a href="https://www.sec.gov/Archives/edgar/data/2059436/000162828026012442/owlcx12312025ncsr.htm" target="_blank">Alt Credit Fund N-CSR (FY2025)</a>
+        <a href="https://www.sec.gov/Archives/edgar/data/2059436/000162828026038450/owlcx12312025ncsra.htm" target="_blank">Alt Credit Fund N-CSR/A</a>
+        <a href="https://www.sec.gov/Archives/edgar/data/2059436/000141036826056000/xslFormNPORT-P_X01/primary_doc.xml" target="_blank">Alt Credit Fund NPORT-P (Q1 2026)</a>
+        <a href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0002059436&type=&dateb=&owner=include&count=20" target="_blank">All Alt Credit Fund filings (EDGAR)</a>
+      </div>
+
+      <div class="data-section">
+        <div class="ds-label green">Key distinction: BDCs are exempt from N-PORT — but registered funds are not</div>
+        <div class="explainability" style="background: var(--amber-dim); border: 1px solid rgba(251,191,36,0.15);">
+          <p><strong>OBDC, OBDC II, and OBDC III do not file N-PORT.</strong> They are BDCs (elected status under the Investment Company Act) and file 10-K/10-Q instead, which already contain the full Schedule of Investments.</p>
+          <p>However, Blue Owl also operates the <strong>Blue Owl Alternative Credit Fund</strong> (CIK 0002059436), a registered fund that files <strong>N-CSR</strong> (annual shareholder report). This fund holds <strong>different borrowers</strong> — focused on consumer finance and asset-backed credit — that do not appear in any BDC filing.</p>
+        </div>
+      </div>
+
+      <div class="data-section">
+        <div class="ds-label green">Example borrowers unique to the Alternative Credit Fund (N-CSR, Feb 2027)</div>
+        <table class="example-table">
+          <thead>
+            <tr>
+              <th>Borrower</th>
+              <th>Type</th>
+              <th>Spread</th>
+              <th>Maturity</th>
+              <th>Sector</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-name">Continental Finance Company, LLC</td>
+              <td>1st lien senior secured</td>
+              <td class="col-highlight">S+8.00%</td>
+              <td>Mar 2029</td>
+              <td>Consumer finance</td>
+            </tr>
+            <tr>
+              <td class="col-name">Mission Lane Credit Card Master Trust</td>
+              <td>1st lien secured revolving</td>
+              <td class="col-highlight">S+6.50%</td>
+              <td>Mar 2030</td>
+              <td>Consumer finance</td>
+            </tr>
+            <tr>
+              <td class="col-name">New Wave Capital Limited</td>
+              <td>1st lien secured GBP revolver</td>
+              <td class="col-highlight">SA+8.50%</td>
+              <td>Dec 2028</td>
+              <td>Asset-backed</td>
+            </tr>
+            <tr>
+              <td class="col-name">CLP Issuer III, LLC</td>
+              <td>1st lien secured revolving</td>
+              <td class="col-highlight">S+6.50%</td>
+              <td>May 2028</td>
+              <td>Asset-backed</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="data-section">
+        <div class="ds-label blue">What this adds to the exposure picture</div>
+        <div class="explainability">
+          <div class="ex-q">Questions this source answers that Sources 1-2 cannot</div>
+          <p><strong>What is Blue Owl's full borrower universe?</strong> — The BDC schedule shows 234 companies in corporate direct lending. The Alternative Credit Fund adds consumer finance, asset-backed, and CMBS names that are invisible in 10-K filings. Without N-CSR, you would undercount Blue Owl's total exposure footprint.</p>
+          <p><strong>Cross-platform overlap:</strong> If a borrower appears in both OBDC's 10-K and the Alternative Credit Fund's N-CSR, that signals concentration risk at the platform level — the same manager has the same borrower in two separate vehicles with separate investor bases.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- LAYER 4: UCC-1 Filings -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div class="source-layer">
+  <div class="layer-card" id="layer4">
+    <div class="layer-header" onclick="toggleLayer('layer4')">
+      <div class="layer-num amber">4</div>
+      <div class="layer-title-group">
+        <div class="layer-title">UCC-1 Filings (Secretary of State)</div>
+        <div class="layer-subtitle">Reveals the agent bank / arranger — the strongest single inference feature.</div>
+      </div>
+      <div class="layer-badge enrichment">Enrichment</div>
+      <div class="layer-toggle">&#9660;</div>
+    </div>
+    <div class="layer-body">
+
+      <div class="source-links">
+        <span class="sl-label">Source docs</span>
+        <a href="https://corp.delaware.gov/ucc/" target="_blank" class="sl-amber">Delaware UCC Search</a>
+        <a href="https://appext20.dos.ny.gov/pls/ucc_public/web_search.main_frame" target="_blank" class="sl-amber">New York UCC Search</a>
+        <a href="https://bizfileonline.sos.ca.gov/search/ucc" target="_blank" class="sl-amber">California UCC Search</a>
+        <a href="https://www.nass.org/business-services/ucc-filings" target="_blank" class="sl-amber">NASS State Directory</a>
+      </div>
+
+      <div class="data-section">
+        <div class="ds-label amber">Data fields in a UCC-1 financing statement</div>
+        <div class="fields-grid">
+          <div class="field-item"><span class="fi-name">Debtor</span><span class="fi-desc">The borrower's exact legal entity name</span></div>
+          <div class="field-item"><span class="fi-name">Secured Party</span><span class="fi-desc">Agent bank or lender (e.g., "Owl Rock CLO XII, LLC")</span></div>
+          <div class="field-item"><span class="fi-name">Collateral</span><span class="fi-desc">Usually "all assets" for blanket liens</span></div>
+          <div class="field-item"><span class="fi-name">Filing Date</span><span class="fi-desc">When the lien was perfected</span></div>
+          <div class="field-item"><span class="fi-name">Jurisdiction</span><span class="fi-desc">State of debtor's organization (usually DE)</span></div>
+          <div class="field-item"><span class="fi-name">Amendments (UCC-3)</span><span class="fi-desc">Assignments, continuations, terminations</span></div>
+        </div>
+      </div>
+
+      <div class="data-section">
+        <div class="ds-label amber">How UCC filings connect to Blue Owl</div>
+        <table class="example-table">
+          <thead>
+            <tr>
+              <th>UCC Scenario</th>
+              <th>Secured Party</th>
+              <th>What It Tells You</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-name">Sole secured party is a Blue Owl entity</td>
+              <td class="col-amber">Owl Rock CLO XII, LLC</td>
+              <td>Direct origination — Blue Owl is the sole or dominant lender, no bank intermediary</td>
+            </tr>
+            <tr>
+              <td class="col-name">Agent bank is secured party, Blue Owl is assignee</td>
+              <td class="col-amber">JPMorgan Chase Bank, N.A. (admin agent)</td>
+              <td>Bank-arranged syndicated deal — Blue Owl participated alongside other lenders</td>
+            </tr>
+            <tr>
+              <td class="col-name">UCC-3 assignment from Bank → Blue Owl SPV</td>
+              <td class="col-amber">ORCC Financing II LLC (assignee)</td>
+              <td>Secondary market purchase or reallocation into Blue Owl's CLO/SPV structure</td>
+            </tr>
+            <tr>
+              <td class="col-name">UCC-3 termination</td>
+              <td>—</td>
+              <td>Loan repaid or facility terminated — borrower no longer in portfolio</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="data-section">
+        <div class="ds-label amber">Reverse search: "Owl Rock" or "Blue Owl" as secured party</div>
+        <div class="explainability" style="background: var(--amber-dim); border: 1px solid rgba(251,191,36,0.12);">
+          <p>Searching by <strong>secured party name</strong> reveals all borrowers against which Blue Owl entities hold liens — including borrowers that may not yet appear in any quarterly SEC filing (the filing date precedes the 10-Q by weeks or months).</p>
+          <p>Key Blue Owl entities on filings: <strong>Owl Rock CLO I–XIV</strong>, <strong>OR Lending III LLC</strong>, <strong>ORCC Financing II LLC</strong>, and similar SPV structures.</p>
+        </div>
+      </div>
+
+      <div class="data-section">
+        <div class="ds-label blue">What this adds to the exposure picture</div>
+        <div class="explainability">
+          <div class="ex-q">Questions this source answers that Sources 1-3 cannot</div>
+          <p><strong>Who arranged the deal?</strong> — The agent bank on the UCC-1 tells you whether Blue Owl originated directly or participated in a bank-led syndicate. If JPMorgan is the admin agent on a UCC for a borrower that also appears in OBDC's schedule of investments, you know it was a syndicated deal arranged by JPMorgan — not a direct origination.</p>
+          <p><strong>When was the loan originated?</strong> — UCC filing dates often precede quarterly SEC filings by 30–90 days. A UCC filed in January for a borrower that first appears in the March 10-Q gives you an early origination signal.</p>
+          <p><strong>Is Blue Owl sole lender or part of a club?</strong> — If the secured party is "Owl Rock CLO XII, LLC" directly, it's a direct deal. If it's "Truist Bank as Administrative Agent," Blue Owl is one of potentially many participants.</p>
+          <p><strong>For the inference model:</strong> This is the strongest single feature. Arranger identity predicts 40–60% of the likely syndicate. If you know the arranger is Truist, and Truist historically syndicates with the same 8 BDCs, you can predict the other holders.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- LAYER 5: State Corporate Registries -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div class="source-layer">
+  <div class="layer-card" id="layer5">
+    <div class="layer-header" onclick="toggleLayer('layer5')">
+      <div class="layer-num amber">5</div>
+      <div class="layer-title-group">
+        <div class="layer-title">State Corporate Registries (Delaware)</div>
+        <div class="layer-subtitle">Entity verification, merger signals, PE buyout detection.</div>
+      </div>
+      <div class="layer-badge enrichment">Enrichment</div>
+      <div class="layer-toggle">&#9660;</div>
+    </div>
+    <div class="layer-body">
+
+      <div class="source-links">
+        <span class="sl-label">Source docs</span>
+        <a href="https://icis.corp.delaware.gov/ecorp/entitysearch/namesearch.aspx" target="_blank" class="sl-amber">Delaware Entity Search</a>
+        <a href="https://www.sec.gov/Archives/edgar/data/1655888/000119312526137925/d144038d8k.htm" target="_blank" class="sl-amber">OBDC/OBDC II Merger 8-K (Apr 2026)</a>
+      </div>
+
+      <div class="data-section">
+        <div class="ds-label amber">Concrete Blue Owl examples from Delaware filings</div>
+        <table class="example-table">
+          <thead>
+            <tr>
+              <th>Event</th>
+              <th>Date</th>
+              <th>What It Reveals</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-name">OBDC / OBDE merger — Certificate of Merger</td>
+              <td>13 Jan 2025</td>
+              <td>OBDC surviving entity — portfolio consolidation, combined borrower universe</td>
+            </tr>
+            <tr>
+              <td class="col-name">OBDC / OBDC II merger agreement via "Cowboy Merger Sub Inc."</td>
+              <td>5 Nov 2025</td>
+              <td>Further BDC consolidation — OBDC II merges into OBDC through a two-step merger sub</td>
+            </tr>
+            <tr>
+              <td class="col-name">Altimar Acquisition Corp → Blue Owl Capital Inc. (domestication)</td>
+              <td>19 May 2021</td>
+              <td>SPAC conversion from Cayman to Delaware — the origin of the public entity (OWL)</td>
+            </tr>
+            <tr>
+              <td class="col-name">Blue Owl Carry merged into Blue Owl Capital Holdings LP subsidiary</td>
+              <td>1 Apr 2025</td>
+              <td>Internal restructuring of the carry vehicle — charter amendment filed</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="data-section">
+        <div class="ds-label blue">What this adds to the exposure picture</div>
+        <div class="explainability">
+          <div class="ex-q">Questions this source answers that Sources 1-4 cannot</div>
+          <p><strong>Entity resolution for borrowers:</strong> A borrower in OBDC's schedule of investments named "BCTO BSI Buyer, Inc." can be verified via Delaware entity search to confirm it's the acquisition vehicle for Buildertrend. Name changes, mergers, and dissolutions visible in Delaware filings help match entities across sources (BDC filings, UCC records, press releases).</p>
+          <p><strong>Portfolio merger signals:</strong> When OBDC merged with OBDE (Jan 2025) and is merging with OBDC II (Nov 2025), the combined schedule of investments changes materially. Delaware merger filings provide the exact legal mechanics and dates — often before the SEC filing is processed.</p>
+          <p><strong>Borrower distress signals:</strong> A borrower entity that goes "voided" for Delaware franchise tax non-payment may be in financial distress — observable in the state registry before it shows up as non-accrual in the next quarterly BDC filing.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- LAYER 6: 13D/13G + Press -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div class="source-layer">
+  <div class="layer-card" id="layer6">
+    <div class="layer-header" onclick="toggleLayer('layer6')">
+      <div class="layer-num amber">6</div>
+      <div class="layer-title-group">
+        <div class="layer-title">SEC — 13D/13G + Press Releases</div>
+        <div class="layer-subtitle">Sponsor-borrower linkage. Who owns the companies Blue Owl lends to?</div>
+      </div>
+      <div class="layer-badge enrichment">Enrichment</div>
+      <div class="layer-toggle">&#9660;</div>
+    </div>
+    <div class="layer-body">
+
+      <div class="source-links">
+        <span class="sl-label">Source docs</span>
+        <a href="https://www.sec.gov/Archives/edgar/data/1823945/000142284826000103/xslSCHEDULE_13G_X02/primary_doc.xml" target="_blank" class="sl-amber">Capital Research 13G/A (Aug 2026)</a>
+        <a href="https://www.sec.gov/Archives/edgar/data/1823945/000031506626001977/xslSCHEDULE_13G_X02/primary_doc.xml" target="_blank" class="sl-amber">Capital World 13G/A (Aug 2026)</a>
+        <a href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001823945&type=SC+13G&dateb=&owner=include&count=20" target="_blank" class="sl-amber">All OWL 13G filings (EDGAR)</a>
+      </div>
+
+      <div class="data-section">
+        <div class="ds-label amber">Two levels of 13D/13G data for Blue Owl</div>
+        <table class="example-table">
+          <thead>
+            <tr>
+              <th>Level</th>
+              <th>What You See</th>
+              <th>Example</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-name">OWL shareholders (who owns the manager)</td>
+              <td>Major institutional holders of Blue Owl Capital Inc.</td>
+              <td class="col-amber">Capital Research Global Investors — 11.1% → 6.4% (reducing); ICONIQ — 5.1%; Vanguard — 4.1%</td>
+            </tr>
+            <tr>
+              <td class="col-name">Portfolio company sponsors (who owns the borrowers)</td>
+              <td>PE sponsors filing 13D/13G for companies in OBDC's portfolio</td>
+              <td>If Thoma Bravo files a 13D on a software company that appears in OBDC's schedule, you now know the PE sponsor behind the loan</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="data-section">
+        <div class="ds-label blue">What this adds to the exposure picture</div>
+        <div class="explainability">
+          <div class="ex-q">Questions this source answers that Sources 1-5 cannot</div>
+          <p><strong>Sponsor concentration:</strong> If OBDC has 15 borrowers all backed by the same PE sponsor (e.g., Vista Equity), that's a hidden correlation — if Vista's portfolio underperforms, all 15 positions could deteriorate simultaneously. 13D/13G filings plus press releases are the only public way to identify the sponsor behind each portfolio company.</p>
+          <p><strong>Sponsor-arranger affinity:</strong> When you know Thoma Bravo owns Borrower X, and the UCC-1 shows Goldman as agent, you start building the sponsor→arranger relationship map. Over many deals, patterns emerge: "Thoma Bravo uses Goldman 40% of the time and Jefferies 30%." This predicts future syndicate formation.</p>
+          <p><strong>Manager stability:</strong> Declining institutional ownership of OWL (e.g., Capital Research dropping from 11.1% to 6.4%) could signal market concerns about Blue Owl's own financial health as a platform.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- LAYER 7: FDIC Call Reports -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div class="source-layer">
+  <div class="layer-card" id="layer7">
+    <div class="layer-header" onclick="toggleLayer('layer7')">
+      <div class="layer-num amber">7</div>
+      <div class="layer-title-group">
+        <div class="layer-title">FDIC Call Reports (Schedule RC-C)</div>
+        <div class="layer-subtitle">Bank-side view. No new borrowers, but sharpens the inference model.</div>
+      </div>
+      <div class="layer-badge calibration">Calibration</div>
+      <div class="layer-toggle">&#9660;</div>
+    </div>
+    <div class="layer-body">
+
+      <div class="source-links">
+        <span class="sl-label">Source docs</span>
+        <a href="https://cdr.ffiec.gov/public/" target="_blank" class="sl-amber">FFIEC Central Data Repository</a>
+        <a href="https://banks.data.fdic.gov/bankfind-suite/financialreporting" target="_blank" class="sl-amber">FDIC BankFind Financial Reporting</a>
+        <a href="https://www.fdic.gov/analysis/bank-lending-nondepository-financial-institutions.pdf" target="_blank" class="sl-amber">FDIC — Bank Lending to NDFIs (PDF)</a>
+      </div>
+
+      <div class="data-section">
+        <div class="ds-label amber">What the banks report (FFIEC 031/041 Schedule RC-C)</div>
+        <table class="example-table">
+          <thead>
+            <tr>
+              <th>Schedule Item</th>
+              <th>What It Shows</th>
+              <th>Blue Owl Relevance</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-name">Item 4: C&I Loans</td>
+              <td>Total commercial & industrial lending, secured and unsecured</td>
+              <td>The bank lending universe that Blue Owl competes with or complements</td>
+            </tr>
+            <tr>
+              <td class="col-name">Item 9.a: Loans to NDFIs</td>
+              <td>Loans to non-depository financial institutions (includes BDCs, SPVs)</td>
+              <td class="col-amber">Where bank lending TO Blue Owl appears — $30B to BDCs system-wide</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="data-section">
+        <div class="ds-label amber">System-wide benchmarks from Call Reports</div>
+        <div class="explainability" style="background: var(--amber-dim); border: 1px solid rgba(251,191,36,0.12);">
+          <p><strong>NDFI lending:</strong> $56B (Q1 2010) → <strong>$1.32 trillion</strong> (Q3 2025) — now 10% of total bank lending and more than one-third of all non-real-estate business lending.</p>
+          <p><strong>Bank exposure to BDCs:</strong> Y-14 participating banks report $123B committed to private credit, including $30B specifically to BDCs. This benchmarks OBDC's $4B Truist-led facility against the total bank→BDC funding market.</p>
+          <p><strong>Stress signal:</strong> PIK usage rose from 6% to 10% across BDC portfolios (Boston Fed, 2026) — a system-wide stress indicator not visible in any single BDC's SEC filing.</p>
+        </div>
+      </div>
+
+      <div class="data-section">
+        <div class="ds-label blue">What this adds to the exposure picture</div>
+        <div class="explainability">
+          <div class="ex-q">Questions this source answers that Sources 1-6 cannot</div>
+          <p><strong>Counterparty risk — the bank's perspective:</strong> OBDC's 10-K shows it borrows from Truist. Call reports show how concentrated Truist's exposure is to OBDC relative to all other BDCs/NDFIs — and whether Truist is increasing or decreasing that exposure.</p>
+          <p><strong>Industry-level priors for the inference model:</strong> If Truist's RC-C shows 15% of C&I loans are in healthcare, and a new healthcare borrower appears in a UCC with Truist as agent, the model assigns higher probability that Truist-syndicated healthcare funds hold it. No new borrowers are added, but inference accuracy improves.</p>
+          <p><strong>Market share calibration:</strong> OBDC's $16.5B portfolio in the context of $1.32T in total NDFI lending helps frame how much of the private credit market is observable vs. dark.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- LAYER 8: Fed SNC / DFAST -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div class="source-layer">
+  <div class="layer-card" id="layer8">
+    <div class="layer-header" onclick="toggleLayer('layer8')">
+      <div class="layer-num amber">8</div>
+      <div class="layer-title-group">
+        <div class="layer-title">Fed SNC / DFAST</div>
+        <div class="layer-subtitle">Macro calibration. Total market size and credit quality constraints for the model.</div>
+      </div>
+      <div class="layer-badge calibration">Calibration</div>
+      <div class="layer-toggle">&#9660;</div>
+    </div>
+    <div class="layer-body">
+
+      <div class="source-links">
+        <span class="sl-label">Source docs</span>
+        <a href="https://www.fdic.gov/news/press-releases/2026/agencies-issue-2025-shared-national-credit-program-report" target="_blank" class="sl-amber">2025 SNC Program Report (FDIC)</a>
+        <a href="https://www.occ.treas.gov/publications-and-resources/publications/shared-national-credit-report/files/shared-national-credit-report-2025.html" target="_blank" class="sl-amber">2025 SNC Report (OCC)</a>
+        <a href="https://www.federalreserve.gov/supervisionreg/stress-tests.htm" target="_blank" class="sl-amber">Fed DFAST Stress Tests</a>
+        <a href="https://www.federalreserve.gov/econres/notes/feds-notes/bank-lending-to-private-credit-size-characteristics-and-financial-stability-implications-20250523.html" target="_blank" class="sl-amber">FEDS Notes — Bank Lending to Private Credit</a>
+      </div>
+
+      <div class="data-section">
+        <div class="ds-label amber">Shared National Credit (SNC) Program — 2025 data</div>
+        <table class="example-table">
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Value</th>
+              <th>Blue Owl Context</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-name">Total SNC commitments</td>
+              <td class="col-highlight">$6.9 trillion (6,857 borrowers)</td>
+              <td>The total leveraged lending universe — OBDC's 234 companies are a subset</td>
+            </tr>
+            <tr>
+              <td class="col-name">Non-pass rate (overall)</td>
+              <td class="col-amber">8.6% of commitments</td>
+              <td>OBDC reports 1.1% non-accrual at FV — is Blue Owl genuinely better, or marking differently?</td>
+            </tr>
+            <tr>
+              <td class="col-name">Leveraged loan share</td>
+              <td>~50% of all SNC commitments</td>
+              <td>OBDC is almost entirely leveraged lending — sitting in the riskier half of SNC</td>
+            </tr>
+            <tr>
+              <td class="col-name">Non-bank share of non-pass</td>
+              <td class="col-amber">78% of non-pass loans held by non-banks</td>
+              <td>Banks hold 45% of SNCs but only 22% of problem loans — risk is disproportionately at BDCs</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="data-section">
+        <div class="ds-label amber">Private credit default benchmarks (external sources)</div>
+        <div class="explainability" style="background: var(--amber-dim); border: 1px solid rgba(251,191,36,0.12);">
+          <p><strong>Fitch:</strong> U.S. private credit default rate hit 6.0% in April 2026 (record high); 9.2% for private-credit-backed borrowers in 2025.</p>
+          <p><strong>Moody's:</strong> 65% of 2025 private credit defaults were distressed restructurings (debt exchanges, maturity extensions) — not outright bankruptcy.</p>
+          <p><strong>Proskauer Default Index:</strong> 2.73% default rate in Q1 2026, up from 1.84% two quarters earlier.</p>
+          <p>Compare to OBDC's cumulative net realized loss rate since inception: <strong>less than 10 basis points</strong>. Either Blue Owl is genuinely best-in-class, or there's a marking gap that PACER data (Layer 9) can test.</p>
+        </div>
+      </div>
+
+      <div class="data-section">
+        <div class="ds-label blue">What this adds to the exposure picture</div>
+        <div class="explainability">
+          <div class="ex-q">Questions this source answers that Sources 1-7 cannot</div>
+          <p><strong>Is OBDC's portfolio quality credible?</strong> — SNC shows 8.6% non-pass for leveraged loans system-wide, while OBDC reports 1.1%. The gap raises the question: better underwriting, or more generous marks? This contextual benchmark is available nowhere else publicly.</p>
+          <p><strong>Total market sizing:</strong> $6.9T in SNC commitments gives the model a constraint on how large the private credit market can be. Without this, the co-lending inference model has no ceiling — it might overcount holdings.</p>
+          <p><strong>Systemic risk framing:</strong> Non-banks absorbing 78% of non-pass loans means stress concentrates in the BDC/private credit sector. When a borrower in OBDC's portfolio deteriorates, the loss is disproportionately borne by funds like OBDC rather than the syndicate banks.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- LAYER 9: PACER / RECAP -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div class="source-layer">
+  <div class="layer-card" id="layer9">
+    <div class="layer-header" onclick="toggleLayer('layer9')">
+      <div class="layer-num amber">9</div>
+      <div class="layer-title-group">
+        <div class="layer-title">PACER / RECAP (Bankruptcy Filings)</div>
+        <div class="layer-subtitle">Ground truth. Complete creditor lists for defaulted borrowers — validates the inference model.</div>
+      </div>
+      <div class="layer-badge validation">Validation</div>
+      <div class="layer-toggle">&#9660;</div>
+    </div>
+    <div class="layer-body">
+
+      <div class="source-links">
+        <span class="sl-label">Source docs</span>
+        <a href="https://pacer.uscourts.gov" target="_blank" class="sl-purple">PACER</a>
+        <a href="https://www.courtlistener.com/recap/" target="_blank" class="sl-purple">RECAP Archive (free)</a>
+        <a href="https://www.courtlistener.com/docket/69152345/delman-v-blue-owl-credit-advisors-llc/" target="_blank" class="sl-purple">Delman v. Blue Owl (SDNY)</a>
+      </div>
+
+      <div class="data-section">
+        <div class="ds-label purple">Concrete example: Cornerstone OnDemand / Sunshine Software Holdings</div>
+        <table class="example-table">
+          <thead>
+            <tr>
+              <th>Data Point</th>
+              <th>Source</th>
+              <th>Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-name">OBDC position</td>
+              <td>10-K Schedule of Investments</td>
+              <td>$235M in junior preferred stock + second-lien debt</td>
+            </tr>
+            <tr>
+              <td class="col-name">OBDC fair value mark</td>
+              <td>10-K Schedule of Investments</td>
+              <td class="col-amber">~90 cents on the dollar</td>
+            </tr>
+            <tr>
+              <td class="col-name">Senior tranche trading level</td>
+              <td>Market data / court filings</td>
+              <td class="col-amber">78 cents — junior debt marked above senior debt</td>
+            </tr>
+            <tr>
+              <td class="col-name">Litigation</td>
+              <td>PACER (SDNY)</td>
+              <td>Delman v. Blue Owl Credit Advisors LLC (Apr 27, 2026) — alleges inflated valuations</td>
+            </tr>
+            <tr>
+              <td class="col-name">Other flagged names</td>
+              <td>Court complaint</td>
+              <td>Barracuda, Peraton Corp., Conair Holdings</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="data-section">
+        <div class="ds-label purple">OBDC non-accrual trajectory (from SEC filings, validated by PACER events)</div>
+        <table class="example-table">
+          <thead>
+            <tr>
+              <th>Quarter</th>
+              <th>Non-Accrual (at Cost)</th>
+              <th>Non-Accrual (at Fair Value)</th>
+              <th>Trend</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Q2 2025</td><td>1.6%</td><td>0.7%</td><td>—</td></tr>
+            <tr><td>Q3 2025</td><td>—</td><td class="col-amber">1.3%</td><td style="color:var(--red);">&#9650; Rising</td></tr>
+            <tr><td>Q4 2025</td><td>2.3%</td><td>1.1%</td><td style="color:var(--amber);">&#9660; Slight improvement</td></tr>
+            <tr><td>Q1 2026</td><td>2.0%</td><td>1.0%</td><td style="color:var(--green);">&#9660; Stable</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="data-section">
+        <div class="ds-label blue">What this adds to the exposure picture</div>
+        <div class="explainability">
+          <div class="ex-q">Questions this source answers that Sources 1-8 cannot</div>
+          <p><strong>Who else holds the distressed credit?</strong> — When a Blue Owl portfolio company files for bankruptcy, the court requires a complete creditor list: proofs of claim, Rule 2019 statements, and restructuring support agreements. This reveals every lender in the capital structure — the only public source for a complete syndicate of a private borrower.</p>
+          <p><strong>Are the marks credible?</strong> — The Cornerstone OnDemand example shows OBDC marking junior debt at 90¢ while senior debt traded at 78¢. Court filings and litigation surface these discrepancies. Without PACER, the only view of portfolio health is OBDC's own self-reported fair values.</p>
+          <p><strong>Model validation:</strong> Before bankruptcy, the inference model predicted probable holders for that borrower based on co-lending patterns and arranger affinity. After bankruptcy, PACER reveals the actual creditor list. Comparing predicted vs. actual holders gives the model's precision and recall. These ground-truth cases (~2-4% of borrowers per year) are the only way to calibrate the inference model.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- BONUS: NAIC Schedule BA -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div class="source-layer">
+  <div class="layer-card" id="layer10">
+    <div class="layer-header" onclick="toggleLayer('layer10')">
+      <div class="layer-num amber" style="background:var(--purple-dim);color:var(--purple);border-color:rgba(167,139,250,0.3);">+</div>
+      <div class="layer-title-group">
+        <div class="layer-title">NAIC Schedule BA (Insurance Statutory Filings)</div>
+        <div class="layer-subtitle">Who invests in Blue Owl's funds — the LP side of the equation.</div>
+      </div>
+      <div class="layer-badge" style="background:var(--purple-dim);color:var(--purple);border:1px solid rgba(167,139,250,0.2);">LP View</div>
+      <div class="layer-toggle">&#9660;</div>
+    </div>
+    <div class="layer-body">
+
+      <div class="source-links">
+        <span class="sl-label">Source docs</span>
+        <a href="https://content.naic.org/sites/default/files/capital-markets-special-reports-sch-ba-ye2023.pdf" target="_blank" class="sl-purple">NAIC Schedule BA Report (YE2023, PDF)</a>
+        <a href="https://content.naic.org/sites/default/files/inline-files/23-16%20-%20Schedule%20BA%20Categories_1.pdf" target="_blank" class="sl-purple">NAIC Schedule BA Categories</a>
+        <a href="https://adviserinfo.sec.gov/firm/summary/331318" target="_blank" class="sl-purple">Blue Owl Insurance Solutions (SEC ADV)</a>
+        <a href="https://www.blueowl.com/insurance-solutions" target="_blank" class="sl-purple">Blue Owl Insurance Solutions</a>
+      </div>
+
+      <div class="data-section">
+        <div class="ds-label purple">Blue Owl's insurance-specific vehicles</div>
+        <table class="example-table">
+          <thead>
+            <tr>
+              <th>Vehicle</th>
+              <th>Structure</th>
+              <th>What Schedule BA Shows</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-name">Blue Owl Direct Lending Insurance Dedicated Fund</td>
+              <td>Series interests through SALI Multi-Series Fund LP</td>
+              <td>Which insurers invested, BACV, fair value, NAIC designation</td>
+            </tr>
+            <tr>
+              <td class="col-name">OBDC SLF (Senior Loan Fund)</td>
+              <td>JV with Nationwide Life Insurance Company</td>
+              <td>Nationwide's direct co-investment exposure alongside OBDC</td>
+            </tr>
+            <tr>
+              <td class="col-name">Blue Owl Insurance Solutions (SEC CRD #331318)</td>
+              <td>Dedicated RIA for insurance clients</td>
+              <td>Separately managed accounts visible in insurer Schedule D/BA</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="data-section">
+        <div class="ds-label purple">Industry-wide context</div>
+        <div class="explainability" style="background: var(--purple-dim); border: 1px solid rgba(167,139,250,0.12);">
+          <p>U.S. insurers' Schedule BA exposure: <strong>$533.7B</strong> (year-end 2023), representing 6.3% of total invested assets. Private credit held by life insurers grew <strong>20%+</strong> in 2025, reaching ~10% of total assets (exceeding 15% for PE-affiliated insurers like Athene and Global Atlantic).</p>
+          <p>Schedule BA assets carry among the <strong>highest risk-based capital (RBC) charges</strong>. Regulatory pressure on insurers could force selling of private credit fund interests — creating liquidity risk for Blue Owl.</p>
+        </div>
+      </div>
+
+      <div class="data-section">
+        <div class="ds-label blue">What this adds to the exposure picture</div>
+        <div class="explainability">
+          <div class="ex-q">Questions this source answers that no other source can</div>
+          <p><strong>Who are Blue Owl's LPs?</strong> — SEC filings show OBDC's AUM and fee revenue but never identify insurance company investors by name. Schedule BA filings flip the perspective: they reveal which insurers own how much of Blue Owl's funds, at what NAIC risk designation, and whether they're adding or redeeming.</p>
+          <p><strong>Capital flow direction:</strong> Tracking year-over-year changes in Schedule BA allocations across multiple insurers reveals aggregate flow trends. Growing inflows signal fundraising momentum; outflows signal redemption pressure before it hits Blue Owl's reported AUM.</p>
+          <p><strong>Systemic interconnection:</strong> If 5 large insurers each have 2% of total assets in Blue Owl funds, and those funds hold the same 234 borrowers, you can now trace the chain: insurer → Blue Owl fund → borrower. A borrower default ripples through to insurer balance sheets — a connection invisible without Schedule BA.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- CUMULATIVE PROGRESS -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div class="cumulative-bar">
+  <div class="cum-track">
+    <h3>Cumulative Exposure Coverage — Blue Owl Example</h3>
+
+    <div class="cum-bar-row">
+      <div class="cum-bar-label">1. BDC 10-K/10-Q</div>
+      <div class="cum-bar-track"><div class="cum-bar-fill green" style="width: 18%;"></div></div>
+      <div class="cum-bar-pct green">~18%</div>
+    </div>
+
+    <div class="cum-bar-row">
+      <div class="cum-bar-label">+ 2. Credit Agreements</div>
+      <div class="cum-bar-track"><div class="cum-bar-fill green" style="width: 21%;"></div></div>
+      <div class="cum-bar-pct green">~21%</div>
+    </div>
+
+    <div class="cum-bar-row">
+      <div class="cum-bar-label">+ 3. N-CSR (Alt Credit Fund)</div>
+      <div class="cum-bar-track"><div class="cum-bar-fill green" style="width: 23%;"></div></div>
+      <div class="cum-bar-pct green">~23%</div>
+    </div>
+
+    <div class="cum-bar-row">
+      <div class="cum-bar-label">+ 4. UCC-1 (Agent Banks)</div>
+      <div class="cum-bar-track"><div class="cum-bar-fill amber" style="width: 35%;"></div></div>
+      <div class="cum-bar-pct amber">~35%</div>
+    </div>
+
+    <div class="cum-bar-row">
+      <div class="cum-bar-label">+ 5. Delaware Registries</div>
+      <div class="cum-bar-track"><div class="cum-bar-fill amber" style="width: 38%;"></div></div>
+      <div class="cum-bar-pct amber">~38%</div>
+    </div>
+
+    <div class="cum-bar-row">
+      <div class="cum-bar-label">+ 6. 13D/13G + Press</div>
+      <div class="cum-bar-track"><div class="cum-bar-fill amber" style="width: 40%;"></div></div>
+      <div class="cum-bar-pct amber">~40%</div>
+    </div>
+
+    <div class="cum-bar-row">
+      <div class="cum-bar-label">+ 7. FDIC Call Reports</div>
+      <div class="cum-bar-track"><div class="cum-bar-fill amber" style="width: 40%; opacity: 0.7;"></div></div>
+      <div class="cum-bar-pct" style="color:var(--text-muted);">model input</div>
+    </div>
+
+    <div class="cum-bar-row">
+      <div class="cum-bar-label">+ 8. Fed SNC / DFAST</div>
+      <div class="cum-bar-track"><div class="cum-bar-fill amber" style="width: 40%; opacity: 0.7;"></div></div>
+      <div class="cum-bar-pct" style="color:var(--text-muted);">model input</div>
+    </div>
+
+    <div class="cum-bar-row">
+      <div class="cum-bar-label">+ 9. PACER / Bankruptcy</div>
+      <div class="cum-bar-track"><div class="cum-bar-fill amber" style="width: 40%; opacity: 0.7;"></div></div>
+      <div class="cum-bar-pct" style="color:var(--text-muted);">validation</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- SUMMARY -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div class="summary-grid">
+  <div class="summary-card sc-green">
+    <h4>Directly Observable</h4>
+    <div class="sc-sub">New borrower names + deal terms</div>
+    <ul>
+      <li>234 borrowers from OBDC 10-K alone</li>
+      <li>20+ syndicate banks from credit agreement exhibits</li>
+      <li>Additional consumer/ABS borrowers from N-CSR</li>
+      <li>These are facts — no inference needed</li>
+    </ul>
+  </div>
+  <div class="summary-card sc-amber">
+    <h4>Inference-Enabling</h4>
+    <div class="sc-sub">Features that power probabilistic models</div>
+    <ul>
+      <li>UCC → arranger identity (strongest feature)</li>
+      <li>Delaware → entity resolution across sources</li>
+      <li>13D/13G → sponsor-arranger affinity patterns</li>
+      <li>Call Reports → bank industry priors</li>
+    </ul>
+  </div>
+  <div class="summary-card sc-blue">
+    <h4>Calibration + Validation</h4>
+    <div class="sc-sub">Market sizing, quality benchmarks, ground truth</div>
+    <ul>
+      <li>SNC → $6.9T universe, 8.6% non-pass rate</li>
+      <li>DFAST → bank counterparty stress scenarios</li>
+      <li>PACER → actual creditor lists (model validation)</li>
+      <li>NAIC → insurer LP exposure (capital flow direction)</li>
+    </ul>
+  </div>
+</div>
+
+<div class="footer-note">
+  All data sourced from public filings. Inference coverage estimates (amber) are probabilistic and depend on co-lending model accuracy (typically 30–50% precision).<br>
+  Commercial databases (LCD, PitchBook, Intex) provide ~80–90% coverage but are not shown here — this page covers public sources only.
+</div>
+
+<script>
+function toggleLayer(id) {
+  document.getElementById(id).classList.toggle('open');
+}
+</script>
+
+</body>
+</html>
